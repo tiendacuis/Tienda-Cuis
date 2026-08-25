@@ -52,7 +52,7 @@ export default function Catalogo() {
     fetch(URL_SHEET)
       .then((r) => r.text())
       .then((text) => {
-        const rows = text.trim().split("\n").slice(1);
+        const rows = text.trim().split("\n");
         const data = rows.map((row) => {
           const cols = row.split(",");
           return {
