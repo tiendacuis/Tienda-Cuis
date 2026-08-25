@@ -41,7 +41,7 @@ export default function ProductoPage({ params }: { params: Promise<{ slug: strin
       const { slug } = await params;
       const res = await fetch(URL_SHEET);
       const text = await res.text();
-      const rows = text.trim().split("\n").slice(1);
+      const rows = text.trim().split("\n");
       const productos = rows.map((row) => {
         const cols = row.split(",");
         return { id: cols[0], nombre: cols[1], precio: Number(cols[2]), categoria: cols[3], descripcion: cols[4], imagen: cols[5], activo: cols[6]?.trim() === "TRUE" };
