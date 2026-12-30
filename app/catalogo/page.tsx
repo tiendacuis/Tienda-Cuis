@@ -24,6 +24,7 @@ const categorias = [
   { slug: "vasos", label: "Vasos" },
   { slug: "complementos", label: "Materos" },
   { slug: "souvenirs", label: "Souvenirs" },
+  { slug: "planchas de stickers", label: "Planchas de stickers" },
 ];
 
 function slugify(nombre: string) {
