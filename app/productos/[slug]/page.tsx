@@ -2,35 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { useCarrito } from "../../components/CarritoContext";
+import { URL_SHEET, parseHoja, slugify, whatsappAvisoStock, type Producto, type Categoria } from "@/lib/catalogo";
 
 
 const LOGO_NEGRO = "https://tiendacuis.com/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-06-at-6.57.16-PM.jpeg";
 
-type Producto = {
-  id: string;
-  nombre: string;
-  precio: number;
-  categoria: string;
-  descripcion: string;
-  imagen: string;
-  activo: boolean;
-};
-
-const URL_SHEET =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSwYgDLYIoWa51tr5CppwEtnF864vXU5su5UpQmae7rcbOc8OLH-26i8WsXXR4LvpbfK9HJYlYDAlfO/pub?gid=1201411934&single=true&output=csv";
-
-function slugify(nombre: string) {
-  if (!nombre) return "";
-  return nombre
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
 export default function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const [producto, setProducto] = useState<Producto | null>(null);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [cargando, setCargando] = useState(true);
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
@@ -41,12 +20,9 @@ export default function ProductoPage({ params }: { params: Promise<{ slug: strin
       const { slug } = await params;
       const res = await fetch(URL_SHEET);
       const text = await res.text();
-      const rows = text.trim().split("\n");
-      const productos = rows.map((row) => {
-        const cols = row.split(",");
-        return { id: cols[0], nombre: cols[1], precio: Number(cols[2]), categoria: cols[3], descripcion: cols[4], imagen: cols[5], activo: cols[6]?.trim() === "TRUE" };
-      });
-      const encontrado = productos.find((p) => p.activo && slugify(p.nombre) === slug);
+      const hoja = parseHoja(text);
+      const encontrado = hoja.productos.find((p) => p.activo && slugify(p.nombre) === slug);
+      setCategorias(hoja.categorias);
       setProducto(encontrado || null);
       setCargando(false);
     };
@@ -116,7 +92,10 @@ export default function ProductoPage({ params }: { params: Promise<{ slug: strin
         {/* INFO */}
         <div className="flex flex-col justify-between">
           <div>
-            <p className="text-[10px] uppercase tracking-[2px] text-[#9BA88D] mb-2">{producto.categoria}</p>
+            <p className="text-[10px] uppercase tracking-[2px] text-[#9BA88D] mb-2">
+              {categorias.find((c) => c.slug === producto.categoria)?.nombre || producto.categoria}
+              {producto.subcategoria ? " · " + producto.subcategoria : ""}
+            </p>
             <h1 className="text-3xl font-light text-[#1A1A1A] mb-4 leading-tight tracking-tight">{producto.nombre}</h1>
             {producto.descripcion && (
               <p className="text-sm text-[#6b6b6b] leading-relaxed mb-6 font-light">{producto.descripcion}</p>
@@ -128,25 +107,41 @@ export default function ProductoPage({ params }: { params: Promise<{ slug: strin
           </div>
 
           <div>
-            {/* CANTIDAD */}
-            <div className="flex items-center gap-3 mb-4">
-              <span className="text-sm text-[#6b6b6b] font-light">Cantidad</span>
-              <div className="flex items-center gap-2 border border-[#E8E4DB] rounded-sm px-3 py-2">
-                <button onClick={() => setCantidad(Math.max(1, cantidad - 1))} className="text-[#6b6b6b] hover:text-[#2D2B45] w-5 text-center">−</button>
-                <span className="text-sm font-medium w-8 text-center">{cantidad}</span>
-                <button onClick={() => setCantidad(cantidad + 1)} className="text-[#6b6b6b] hover:text-[#2D2B45] w-5 text-center">+</button>
-              </div>
-              <span className="text-sm text-[#6b6b6b] font-light">
-                Subtotal: <strong className="text-[#2D2B45] font-medium">${(producto.precio * cantidad).toLocaleString("es-AR")}</strong>
-              </span>
-            </div>
+            {producto.sinStock ? (
+              <>
+                <p className="text-sm text-[#2D2B45] font-medium mb-3">Sin stock por el momento</p>
+                <a
+                  href={whatsappAvisoStock(producto.nombre)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 rounded-sm text-sm font-medium bg-[#2D2B45] text-white hover:bg-[#1f1d33] flex items-center justify-center transition-colors"
+                >
+                  Avisarme cuando haya stock
+                </a>
+              </>
+            ) : (
+              <>
+                {/* CANTIDAD */}
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="text-sm text-[#6b6b6b] font-light">Cantidad</span>
+                  <div className="flex items-center gap-2 border border-[#E8E4DB] rounded-sm px-3 py-2">
+                    <button onClick={() => setCantidad(Math.max(1, cantidad - 1))} className="text-[#6b6b6b] hover:text-[#2D2B45] w-5 text-center">−</button>
+                    <span className="text-sm font-medium w-8 text-center">{cantidad}</span>
+                    <button onClick={() => setCantidad(cantidad + 1)} className="text-[#6b6b6b] hover:text-[#2D2B45] w-5 text-center">+</button>
+                  </div>
+                  <span className="text-sm text-[#6b6b6b] font-light">
+                    Subtotal: <strong className="text-[#2D2B45] font-medium">${(producto.precio * cantidad).toLocaleString("es-AR")}</strong>
+                  </span>
+                </div>
 
-            <button
-              onClick={handleAgregar}
-              className={"w-full py-3 rounded-sm text-sm font-medium transition-colors " + (agregado ? "bg-[#F2C4A8] text-[#C4522C]" : "bg-[#E8673A] text-white hover:bg-[#C4522C]")}
-            >
-              {agregado ? "¡Agregado al carrito!" : "Agregar al carrito"}
-            </button>
+                <button
+                  onClick={handleAgregar}
+                  className={"w-full py-3 rounded-sm text-sm font-medium transition-colors " + (agregado ? "bg-[#F2C4A8] text-[#C4522C]" : "bg-[#E8673A] text-white hover:bg-[#C4522C]")}
+                >
+                  {agregado ? "¡Agregado al carrito!" : "Agregar al carrito"}
+                </button>
+              </>
+            )}
 
             <a
               href={"https://wa.me/541123251963?text=Hola! Me interesa el " + encodeURIComponent(producto.nombre)}
