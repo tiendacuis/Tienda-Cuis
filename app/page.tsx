@@ -3,9 +3,7 @@
 import { useState, useEffect } from "react";
 import FaqHome from "./components/FaqHome";
 import { Analytics } from "@vercel/analytics/next";
-
-const URL_SHEET =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSwYgDLYIoWa51tr5CppwEtnF864vXU5su5UpQmae7rcbOc8OLH-26i8WsXXR4LvpbfK9HJYlYDAlfO/pub?gid=1201411934&single=true&output=csv";
+import { URL_SHEET, parseHoja } from "@/lib/catalogo";
 
 const IDS_DESTACADOS = ["2", "11", "71", "86"];
 
@@ -33,17 +31,7 @@ export default function Home() {
     fetch(URL_SHEET)
       .then((r) => r.text())
       .then((text) => {
-        const rows = text.trim().split("\n");
-        const data = rows.map((row) => {
-          const cols = row.split(",");
-          return {
-            id: cols[0],
-            nombre: cols[1],
-            precio: Number(cols[2]),
-            categoria: cols[3],
-            imagen: cols[5],
-          };
-        });
+        const data = parseHoja(text).productos;
         const filtrados = IDS_DESTACADOS.map((id) =>
           data.find((p) => p.id === id)
         ).filter(Boolean) as Producto[];
