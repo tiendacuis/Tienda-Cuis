@@ -4,6 +4,7 @@
 //   A id | B nombre | C precio | D categoria (clave) | E descripcion | F imagen
 //   G activo | H destacado (ya no se usa) | I sinStock | J (reservada: texto de portada del PDF)
 //   K subcategoria
+//   L "tambien en": categorias extra separadas por "|" ("clave" o "clave>Subcategoria")
 // Tabla de categorias (la edita el panel, columnas M:O, una categoria por fila):
 //   M clave | N nombre visible | O subcategorias separadas por "|"
 
@@ -16,6 +17,7 @@ export type Producto = {
   precio: number;
   categoria: string;
   subcategoria: string;
+  tambien: string[];
   descripcion: string;
   imagen: string;
   activo: boolean;
@@ -104,6 +106,10 @@ export function parseHoja(text: string): { productos: Producto[]; categorias: Ca
         destacado: cols[7]?.trim().toUpperCase() === "TRUE",
         sinStock: cols[8]?.trim().toUpperCase() === "TRUE",
         subcategoria: (cols[10] || "").trim(),
+        tambien: (cols[11] || "")
+          .split("|")
+          .map((x) => x.trim())
+          .filter(Boolean),
       });
     }
 
@@ -131,6 +137,17 @@ function categoriasPorDefecto(productos: Producto[]): Categoria[] {
     if (!conocidas.has(slug)) lista.push({ slug, nombre: slug, subs: [] });
   });
   return lista;
+}
+
+// Un producto pertenece a su categoria principal y a las extra ("tambien en").
+// Con `sub` se filtra ademas por subcategoria.
+export function perteneceA(p: Producto, slug: string, sub?: string): boolean {
+  if (p.categoria === slug && (!sub || p.subcategoria === sub)) return true;
+  return p.tambien.some((entrada) => {
+    const [cat, ...resto] = entrada.split(">");
+    const subExtra = resto.join(">").trim();
+    return cat.trim() === slug && (!sub || subExtra === sub);
+  });
 }
 
 export function slugify(nombre: string) {
