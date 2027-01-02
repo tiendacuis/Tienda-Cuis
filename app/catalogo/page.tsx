@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useCarrito } from "../components/CarritoContext";
-import { URL_SHEET, parseHoja, slugify, whatsappAvisoStock, type Producto, type Categoria } from "@/lib/catalogo";
+import { URL_SHEET, parseHoja, slugify, perteneceA, whatsappAvisoStock, type Producto, type Categoria } from "@/lib/catalogo";
 
 function etiquetaCategoria(categorias: Categoria[], slug: string) {
   return categorias.find((c) => c.slug === slug)?.nombre || slug;
@@ -35,8 +35,7 @@ export default function Catalogo() {
   }, []);
 
   const filtrados = productos
-    .filter((p) => categoriaActiva === "todos" || p.categoria === categoriaActiva)
-    .filter((p) => !subActiva || p.subcategoria === subActiva)
+    .filter((p) => categoriaActiva === "todos" || perteneceA(p, categoriaActiva, subActiva || undefined))
     .filter((p) => {
       if (!busqueda.trim()) return true;
       const q = busqueda.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -53,10 +52,10 @@ export default function Catalogo() {
     });
 
   // Solo se muestran categorias / subcategorias que tienen productos activos
-  const categoriasConProductos = categorias.filter((c) => productos.some((p) => p.categoria === c.slug));
+  const categoriasConProductos = categorias.filter((c) => productos.some((p) => perteneceA(p, c.slug)));
   const catActual = categorias.find((c) => c.slug === categoriaActiva);
   const subsConProductos = catActual
-    ? catActual.subs.filter((sub) => productos.some((p) => p.categoria === catActual.slug && p.subcategoria === sub))
+    ? catActual.subs.filter((sub) => productos.some((p) => perteneceA(p, catActual.slug, sub)))
     : [];
 
   const elegirCategoria = (slug: string) => {
